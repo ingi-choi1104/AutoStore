@@ -116,12 +116,12 @@ class Excel_Builder:
         
         load_ws.delete_cols(12)
         
-    def WriteShip(self, ship_NYG_ws, ship_AL_ws, load_ws, load_index, product_ws, ordersite):       
-        print('배송요청서')
-        
+    def WriteShip(self, ship_NYG_ws, ship_AL_ws, load_ws, load_index, product_ws, ordersite):            
         start_load_idx = load_index
         NYN_idx = 2
         AL_idx = 3
+        
+        print('배송요청서')
         
         for index in range(start_load_idx,2,-1):
             load_row = load_ws[index]
