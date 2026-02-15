@@ -1,8 +1,9 @@
 from PyQt5 import QtWidgets, QtGui, QtCore
 from PyQt5.QtCore import QBasicTimer
+from PyQt5.QtWidgets import QLabel
 import sys
 import numpy as np
-import main
+import order_process as process
 
 class MainWidget(QtWidgets.QMainWindow):
     def __init__(self, parent=None):
@@ -31,6 +32,15 @@ class MainWidget(QtWidgets.QMainWindow):
         self.btnClear.move(20, 60)	# 버튼 위치
         self.btnClear.clicked.connect(self.btnClear_clicked)	# 클릭 시 실행할 function
         
+        self.textlabel = QtWidgets.QLabel(self)	# 라인 텍스트
+        self.textlabel.move(280, 20)	#
+        self.textlabel.setText("Password")
+                
+        self.linePass = QtWidgets.QLineEdit(self)	# 라인 텍스트
+        self.linePass.move(350, 20)	# 
+      #  self.linePass.setText("4514")
+
+        
         # 배치될 위젯 변수 선언
         self.groupBox_rad1 = QtWidgets.QRadioButton('네이버',self)
         self.groupBox_rad1.move(20,100)
@@ -39,10 +49,6 @@ class MainWidget(QtWidgets.QMainWindow):
         self.groupBox_rad2 = QtWidgets.QRadioButton('쿠팡',self)
         self.groupBox_rad2.move(20,120)
         self.groupBox_rad2.clicked.connect(self.groupboxRadFunction)
-        
-        self.groupBox_rad3 = QtWidgets.QRadioButton('11번가',self)
-        self.groupBox_rad3.move(20,140)
-        self.groupBox_rad3.clicked.connect(self.groupboxRadFunction)
         
         self.table = QtWidgets.QTableWidget(self)
         self.table.move(20, 200)
@@ -55,7 +61,6 @@ class MainWidget(QtWidgets.QMainWindow):
         self.table.setHorizontalHeaderLabels(
             ['이름', '구매시간', '나라','오더넘버','카드','가격','배대지']
         )
-        
         
         self.text = QtWidgets.QPlainTextEdit(self)
         self.text.move(20, 600)
@@ -76,14 +81,17 @@ class MainWidget(QtWidgets.QMainWindow):
             
     def groupboxRadFunction(self) :
         if self.groupBox_rad1.isChecked() : self.ordersite = '네이버'
-        elif self.groupBox_rad2.isChecked() : self.ordersite = '쿠팡'
-        elif self.groupBox_rad3.isChecked() : self.ordersite = '11번가'        
+        elif self.groupBox_rad2.isChecked() : self.ordersite = '쿠팡'        
         print(self.ordersite)
         self.text.appendPlainText(self.ordersite)
+        if self.ordersite == '네이버':
+            self.linePass.setText("4514")
+        elif self.ordersite == '쿠팡':
+            self.linePass.setText("")
             
     def btnRun_clicked(self):
         self.text.clear()
-        self.th =  Thread(self,self.path, self.ordersite)
+        self.th =  Thread(self,self.path, self.ordersite,self.linePass.text())
         self.th.threadEvent.connect(self.threadConnect)
         self.th.getorder.connect(self.threadgetorder)
         self.th.start()
@@ -136,18 +144,19 @@ class MainWidget(QtWidgets.QMainWindow):
 class Thread(QtCore.QThread):
     threadEvent = QtCore.pyqtSignal(str)
     getorder = QtCore.pyqtSignal(str, str)
-    def __init__(self, parent, path,ordersite): 
+    def __init__(self, parent, path, ordersite, password): 
          super().__init__(parent)
          self.parent = parent
          self.path = path
          self.ordersite = ordersite
+         self.password = password
          
     def run(self):   
         if self.path != 'NULL' and self.ordersite != 'NULL' :
             print('작업 시작...')
             self.threadEvent.emit('작업 시작...')
-            main_exe = main.Main(self)           
-            result = main_exe.Main(self.path, self.ordersite)
+            main_exe = process.OrderProcess(self)           
+            result = main_exe.MainProcess(self.path, self.ordersite, self.password)
             self.threadEvent.emit(result)
         else:
             print('작업 실패')
@@ -170,7 +179,7 @@ class ThreadSet(QtCore.QThread):
     def run(self): 
         print('입력 시작...')
         self.threadEvent.emit('입력 시작...')
-        main_exe = main.Main(self)  
+        main_exe = process.OrderProcess(self)  
         result = main_exe.SetPurchase(self.order_list)
         self.threadEvent.emit(result)
     
